@@ -30,7 +30,9 @@ the composition's own fonts; shots go through insert_prep.py like any other pict
 import argparse, collections, colorsys, html, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MEDIA = os.path.expanduser("~/.venvs/media/bin/python")
+sys.path.insert(0, os.path.join(HERE, "lib"))
+from plat import WIN, venv_python  # noqa: E402
+MEDIA = venv_python("~/.venvs/media")
 try:
     import requests
     from PIL import Image, ImageDraw, ImageFont
@@ -44,6 +46,9 @@ import image_sources as I  # noqa: E402
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/131.0.0.0 Safari/537.36")
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+if WIN:
+    CHROME = next((c for c in (os.path.join(os.environ.get(v, ""), "Google", "Chrome", "Application", "chrome.exe")
+                               for v in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA")) if os.path.exists(c)), "chrome.exe")
 MODEL = os.environ.get("BRAND_KIT_MODEL", "gemini-3.5-flash-lite")
 CACHE = os.path.expanduser("~/.cache/brand_kit")
 PAGE_BG = "#FDFDFD"                                           # product-page white (recipes/product-page/house.json)

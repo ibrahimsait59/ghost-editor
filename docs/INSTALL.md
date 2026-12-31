@@ -67,33 +67,49 @@ Restart Claude Code (or start a new session) so the skill shows up.
 
 ## Windows
 
-Windows 10/11 support: contributed by SharapaGorg, tested by the contributor on Windows 11 before v0.3.0. It was re-applied by hand on newer code after that and has not been run on Windows since. Expect rough edges and please report what breaks. The core pipeline (prep, transcription, face track, build,
-approval sheet, render, QA) is meant to run there; the optional venvs (matte, audio QA, film looks) are set up the
-same way but have not been exercised. What is different:
+Windows 10/11 support was contributed by SharapaGorg. `.github/workflows/windows.yml` now runs it on GitHub's Windows machine
+(Windows Server, no graphics card) on every pull request.
+
+**Tested there** (first passing run 2026-12-31: ffmpeg 9.1 full build, Node 22, Python 3.12, Git Bash, a CRLF checkout, `python3`
+being only the Store stub, a space in the project path, no API keys):
+- `library_restore.py` (sound effects and music), `doctor.sh` (only the Gemini key missing) and `link_skills.sh`;
+- the three tests in `tests/`, and that the scripts in `scripts/` load;
+- `tests/smoke.sh`, a 4 s generated clip with a spoken English sentence: `prep.sh`, `rawcut_prep.sh`, `transcribe.py`
+  (whisper `tiny.en`), `face_track.py`, `build.mjs` (style `clean`), `approval_sheet.py`, then `finals.py` preview, render,
+  the no-music version and QA. Run it on your own machine with `bash tests/smoke.sh`.
+
+**Not tested on Windows:** a real recording with a face, HDR footage, a graphics card, non-English speech and captions, the
+recipes, the Gemini and ElevenLabs steps, the tesseract caption check, animated emoji and memes, `finals.py deliver`, and the
+optional venvs (matte, audio QA, film looks, captions, noise removal). Please report what breaks.
+
+What is different:
 
 - **Run the shell scripts from Git Bash** (comes with Git for Windows; `bash scripts/doctor.sh`). PowerShell and cmd
   are not supported for the `.sh` steps. Everything else is `python <script>` and `node <script>`.
-- **`python`, not `python3`.** The Store alias `python3` on Windows is a stub. `doctor.sh` detects this and says so; in the
-  commands of SKILL.md read `python3` as `python`. Install Python from python.org or `winget install Python.Python.3.12`.
+- **`python`, not `python3`.** The Store alias `python3` on Windows is a stub. `doctor.sh` detects this and says so, and the `.sh`
+  scripts then use `python` by themselves; in the commands of SKILL.md read `python3` as `python`. Install Python from python.org or `winget install Python.Python.3.12`.
 - **ffmpeg**: `winget install Gyan.FFmpeg` (the *full* build: libvpx for the alpha WebM memes and libass). `prep.sh` encodes
   with libx264, as on a Mac.
 - **Node 18+**: `winget install OpenJS.NodeJS.LTS`. HyperFrames (the renderer) is fetched by `npx` on first use, at the
   version pinned in `scripts/HF_VERSION`. The audio-mix order fix (`scripts/hf_ffmpeg.sh`) is a shell script and is not
-  used on Windows, so the same reel can get a slightly different audio mix on each render there.
+  used on Windows, so the same reel can get a slightly different audio mix on each render there, and the no-music version
+  gets one more AAC pass.
 - **The caption check** (`broll_qa.py`: size and contrast of the captions in the render) uses macOS Vision on a Mac and
   **tesseract** elsewhere: `winget install UB-Mannheim.TesseractOCR`, then add `rus.traineddata` from
   [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) to its `tessdata` folder (or to any folder named in
   `GHOST_TESSDATA`). Without tesseract the caption check is skipped and the report says so.
 - **Your own footage** (`own_footage.py`) looks in `~/Videos` and `~/Pictures` (no Photos library on Windows).
 - **Cyrillic and other non-Latin output**: the Windows console is cp1252 by default. Set `PYTHONUTF8=1` in your
-  environment once (`setx PYTHONUTF8 1`); `doctor.sh` and some scripts fail without it. The scripts that print
+  environment once (`setx PYTHONUTF8 1`); some scripts can fail on such text without it. The scripts that print
   transcripts also switch themselves to UTF-8.
 - The optional venvs land in `~/.venvs/<name>/Scripts/` (not `bin/`); `scripts/lib/venv.sh` handles the difference, and
   Python 3.11 is found through the `py -3.11` launcher (`winget install Python.Python.3.11`).
 
+- **Skill links** (`link_skills.sh`) are directory junctions, because `ln -s` in Git Bash makes a copy that never updates.
+
 ## Doing it by hand
 
-Built and tested on a Mac with Apple silicon; Windows 10/11 is a community port (notes above, not run there since v0.3.0); Linux and Intel Macs are untested.
+Built and tested on a Mac with Apple silicon; Windows 10/11 is a community port (notes above, checked by an automated run); Linux and Intel Macs are untested.
 You need:
 - ffmpeg (with libvpx and libass): `brew install ffmpeg`
 - Node 18 or newer: `brew install node`

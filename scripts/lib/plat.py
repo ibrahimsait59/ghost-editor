@@ -4,6 +4,8 @@
                  (`npx` is `npx.cmd` there, which subprocess only finds by full path); elsewhere it returns the name as is.
 - `npx(*args)`  the argv for `npx <args>`, ready for subprocess.
 - `venv_python(venv)`  the interpreter inside a venv (`bin/python` or `Scripts/python.exe`).
+- `link_file(src, dst)`  a symlink; on Windows, where that needs administrator rights or developer mode, a hard link or
+                 (across drives) a copy.
 - `python_cmd()`  how to call Python on this machine, for messages shown to the user.
 - `open_path(p)`  open a file in the default app (`open`, `xdg-open` or os.startfile).
 """
@@ -37,6 +39,19 @@ def venv_python(venv):
     if WIN:
         return os.path.join(venv, "Scripts", "python.exe")
     return os.path.join(venv, "bin", "python")
+
+
+def link_file(src, dst):
+    try:
+        os.symlink(src, dst)
+    except OSError:
+        if not WIN:
+            raise
+        src = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(dst)), src))  # a relative symlink target
+        try:
+            os.link(src, dst)
+        except OSError:
+            shutil.copy2(src, dst)
 
 
 def python_cmd():

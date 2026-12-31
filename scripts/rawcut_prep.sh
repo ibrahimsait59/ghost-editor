@@ -25,11 +25,11 @@ x264=(-c:v libx264 -threads "$(cat "$(dirname "$0")/X264_THREADS")")
 B="$proj/build"; mkdir -p "$B"
 src=$(cd "$(dirname "$src")" && pwd)/$(basename "$src")
 
-read -r w h < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$src" | tr ',' ' ')
-rot=$(ffprobe -v error -select_streams v:0 -show_entries stream_side_data=rotation -of csv=p=0 "$src" | head -1 | tr -d ', ')
+read -r w h < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$src" | tr -d '\r' | tr ',' ' ')
+rot=$(ffprobe -v error -select_streams v:0 -show_entries stream_side_data=rotation -of csv=p=0 "$src" | head -1 | tr -d ', \r')
 case "${rot:-0}" in -90|270) dir=clock; t=$w; w=$h; h=$t;; 90|-270) dir=cclock; t=$w; w=$h; h=$t;; 180|-180) dir=reversal;; *) dir="";; esac
 if [ "$w" -lt "$h" ]; then W=1080; H=1920; else W=1920; H=1080; fi
-frames() { ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$1" | tr -d ',' | sed -n 1p; }
+frames() { ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$1" | tr -d ',\r' | sed -n 1p; }
 want=$(frames "$src")
 echo "source ${w}x${h} (rotation ${rot:-none}), $want frames, $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$src") s"
 

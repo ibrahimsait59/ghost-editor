@@ -27,9 +27,10 @@ if [ "$w" -lt "$h" ]; then vf="scale=1080:1920:force_original_aspect_ratio=incre
 else vf="crop=ih*9/16:ih,scale=1080:1920,fps=30"; echo "landscape source: centre-cropping to 9:16"; fi
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
+source "$HERE/lib/venv.sh"
 tr=$(ffprobe -v error -select_streams v:0 -show_entries stream=color_transfer -of csv=p=0 "$src" | head -1 | tr -d ',\r')
 if [ "$tr" = "arib-std-b67" ] || [ "$tr" = "smpte2084" ]; then
-  PY=python3; $PY -c "import numpy" 2>/dev/null || PY="$HOME/.venvs/media/bin/python"
+  PY=$(media_python)
   "$PY" -c "import numpy" 2>/dev/null || { echo "HDR source ($tr): tone-mapping needs python with numpy (set PATH or ~/.venvs/media)" >&2; exit 1; }
   mkdir -p "$proj/build"
   vf="$("$PY" "$HERE/grade_lib.py" sdr-vf "$src" "$proj/build/sdr.cube"),$vf"

@@ -50,7 +50,6 @@ import argparse
 import contextlib
 import csv
 import datetime as dt
-import fcntl
 import hashlib
 import json
 import os
@@ -60,9 +59,16 @@ import subprocess
 import sys
 import time
 
+try:
+    import fcntl
+except ImportError:          # Windows
+    fcntl = None
+    import msvcrt
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from hf_version import VERSION as HF_VERSION, hf  # noqa: E402  (scripts/HF_VERSION)
+from plat import WIN, venv_python  # noqa: E402  (scripts/lib, on the path through hf_version)
 from x264 import THREADS as X264_THREADS  # noqa: E402  (scripts/X264_THREADS)
 HOME = os.path.expanduser("~")
 # style name -> (recipe dir, broll_qa profile)
@@ -85,7 +91,7 @@ H264 = ["-c:v", "libx264", "-threads", X264_THREADS, "-preset", "slow", "-crf", 
 
 
 def media_py():
-    for p in (os.environ.get("MEDIA_PY"), os.path.join(HOME, ".venvs/media/bin/python"), sys.executable):
+    for p in (os.environ.get("MEDIA_PY"), venv_python("~/.venvs/media"), sys.executable):
         if p and os.path.exists(p) and subprocess.run([p, "-c", "import numpy, cv2"], capture_output=True).returncode == 0:
             return p
     return sys.executable
@@ -106,7 +112,7 @@ def content_dir():
 
 
 def tilde(p):
-    return "~" + p[len(HOME):] if p and p.startswith(HOME + "/") else p
+    return "~" + p[len(HOME):] if p and p.startswith(HOME + os.sep) else p
 
 
 def reel_of(r):
@@ -273,6 +279,8 @@ def nomusic(r):
     pcm = os.path.join(r["out"], f".nomusic-{r['name']}.wav")
     log = os.path.join(r["out"], f"{r['name']} (no music).log")
     env = dict(os.environ, HYPERFRAMES_FFMPEG_PATH=os.path.join(HERE, "hf_mix_pcm.sh"), HF_MIX_PCM=pcm)
+    if WIN:                      # a .sh cannot be spawned there: the mix is decoded from the draft instead (one more AAC pass)
+        env = dict(os.environ)
     t0 = time.time()
     for x in (tmp, pcm):
         if os.path.exists(x):
@@ -288,6 +296,8 @@ def nomusic(r):
     finally:
         if os.path.exists(comp):
             os.remove(comp)
+    if WIN and ok:
+        run(["ffmpeg", "-v", "error", "-y", "-i", tmp, "-vn", "-c:a", "pcm_f32le", pcm], log)
     if not ok or not os.path.exists(pcm):
         return print(f"FAILED no-music render {r['name']} (see {log}): " + ("no PCM mix captured" if ok else "render failed"))
     d = duration(f)
@@ -475,16 +485,24 @@ def tracker_lock(content):
     t0 = time.time()
     while True:
         try:
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if fcntl:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            else:
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
             break
-        except BlockingIOError:
+        except (BlockingIOError, PermissionError):
             if time.time() - t0 > 120:
                 raise SystemExit("TRACKER.csv is locked by another writer for 120 s")
             time.sleep(0.5)
     try:
         yield
     finally:
-        fcntl.flock(f, fcntl.LOCK_UN)
+        if fcntl:
+            fcntl.flock(f, fcntl.LOCK_UN)
+        else:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
         f.close()
 
 
