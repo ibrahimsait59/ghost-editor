@@ -7,6 +7,7 @@
 | ffmpeg, Node, Python, numpy, OpenCV, Pillow | everything | their own licences; you install them (`doctor.sh`) |
 | openai-whisper | transcription | MIT |
 | mlx-whisper (optional, Apple silicon: `transcribe.py --backend mlx`, `islands_tx.py`) | faster transcription | MIT |
+| whisperx (optional: `transcribe.py --backend whisperx`) | word times by forced alignment | BSD-2-Clause; the alignment models it downloads have their own licences |
 | Pexels videos (`broll_fetch.py get`, by the page's public download link) | stock B-roll originals | Pexels License (free, no attribution); you download them, nothing ships |
 | Mixkit videos (`broll_fetch.py search` / `get`) | stock B-roll | Mixkit Stock Video Free License, only for clips offered in 2160p (`get` refuses the rest: personal use only) |
 | Google Gemini API (`GEMINI_API_KEY`, free tier) | B-roll people rules + line match (`broll_vision.py`, `broll_qa.py`), own-footage descriptions, reference study, AI stills, rough-cut audits | Google's API terms; frames you check are sent to Google |

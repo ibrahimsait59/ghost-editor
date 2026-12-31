@@ -465,7 +465,7 @@ Only the user's own feedback is `from: user` (quoted "you said"); a rule you lea
 ## Files
 
 - `scripts/prep.sh` transcode + voice loudnorm
-- `scripts/transcribe.py` whisper (PATH, or `--backend mlx` on Apple silicon) → words json + take table; decodes without
+- `scripts/transcribe.py` whisper (PATH, `--backend mlx` on Apple silicon, `--backend whisperx` on Windows / Linux) → words json + take table; decodes without
   conditioning on earlier text, so retakes stay separate
 - `scripts/build.mjs` reel.json → HyperFrames index.html, SFX mixing and rules
 - `scripts/qa.py` render QA with SFX stem level check, A/V lengths (`--av-only`), matte, transitions, shader flicker

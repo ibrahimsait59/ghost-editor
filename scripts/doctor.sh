@@ -47,6 +47,10 @@ hx=$(HF_REAL_FFMPEG=echo bash "$S/scripts/hf_ffmpeg.sh" -i in.mp4 -c:v libx264 -
        [ "$hx" = "-i in.mp4 -c:v libx264 -threads $xt -preset medium out.mp4" ] || echo "          scripts/hf_ffmpeg.sh does not add it to HyperFrames' encodes"
        [ -n "$ux" ] && echo "$ux" | sed 's/^/          /'; }
 w=${WHISPER:-$(command -v whisper)}; [ -n "$w" ] && pass "whisper ($w)" || fail whisper "pip install openai-whisper (or set WHISPER=/path)"
+# optional: transcribe.py --backend whisperx (same lookup: this python, $WHISPERX_PY, .venv here or in the skill folder)
+wx=""; for c in "$PY" ${WHISPERX_PY:+"$WHISPERX_PY"} .venv/Scripts/python.exe .venv/bin/python "$S/.venv/Scripts/python.exe" "$S/.venv/bin/python"; do
+  "$c" -c "import importlib.util as u, sys; sys.exit(u.find_spec('whisperx') is None)" >/dev/null 2>&1 && { wx="$c"; break; }; done
+[ -n "$wx" ] && pass "whisperx ($wx; transcribe.py --backend whisperx)" || echo "  opt   whisperx not found: only transcribe.py --backend whisperx needs it -> pip install whisperx (or set WHISPERX_PY=/path/to/its/python)"
 command -v yt-dlp >/dev/null && pass "yt-dlp $(yt-dlp --version)" || echo "  opt   yt-dlp not installed: only needed to pull a reference video from a link -> $YTDLP_FIX"
 "$PY" -c "import numpy" 2>/dev/null && pass "python numpy ($PY)" || fail numpy "pip install numpy"
 "$PY" -c "import cv2; cv2.FaceDetectorYN" 2>/dev/null && pass "python opencv (face tracking)" || fail opencv "pip install opencv-python"
