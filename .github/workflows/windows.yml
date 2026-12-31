@@ -22,6 +22,8 @@ jobs:
       matrix:
         part: [doctor, tests, smoke]
     steps:
+      - name: CRLF checkout, the default of Git for Windows
+        run: git config --global core.autocrlf true
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
@@ -42,7 +44,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/stub"
           printf '#!/bin/sh\necho "Python was not found; run without arguments to install from the Microsoft Store" >&2\nexit 49\n' > "$RUNNER_TEMP/stub/python3"
           cygpath -w "$RUNNER_TEMP/stub" >> "$GITHUB_PATH"
-          git config --get core.autocrlf || true
+          git ls-files --eol scripts/prep.sh scripts/X264_THREADS
 
       - name: library_restore.py (sound effects, music)
         if: matrix.part == 'doctor'
