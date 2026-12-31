@@ -214,6 +214,7 @@ def from_whisperx(aligned, lang, dur):
 
 
 def run_whisperx(wav, model, lang, device="cpu", compute_type=None):
+    os.environ.setdefault("PYANNOTE_METRICS_ENABLED", "0")  # its voice detector reports usage to pyannote.ai unless told not to
     import whisperx
     if device == "cuda":
         import torch
