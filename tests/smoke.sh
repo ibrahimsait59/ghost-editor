@@ -22,8 +22,8 @@ if is_win && command -v whisper >/dev/null; then
 else
   a=(-f lavfi -i "sine=f=300:r=48000:d=4,volume=0.5")
 fi
-ffmpeg -v error -y -f lavfi -i "testsrc2=s=540x960:r=30:d=4" "${a[@]}" -af apad -t 4 -c:v libx264 \
-  -threads "$(cat "$S/scripts/X264_THREADS")" -preset ultrafast -pix_fmt yuv420p -c:a aac "$W/IMG 0001.mov"
+ffmpeg -v error -y -f lavfi -i "testsrc2=s=540x960:r=30:d=4" "${a[@]}" -af apad -t 4 \
+  -c:v libx264 -threads "$(cat "$S/scripts/X264_THREADS")" -preset ultrafast -pix_fmt yuv420p -c:a aac "$W/IMG 0001.mov"
 
 step "prep.sh"
 bash "$S/scripts/prep.sh" "$W/IMG 0001.mov" "$P"
