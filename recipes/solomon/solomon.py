@@ -23,7 +23,7 @@ import argparse, glob, json, os, re, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.dirname(os.path.dirname(HERE))
 X264_THREADS = open(os.path.join(SKILL, "scripts", "X264_THREADS")).read().strip()  # every libx264 encode (scripts/x264.py)
-PY = os.path.expanduser("~/.venvs/media/bin/python")
+PY = os.path.expanduser("~/.venvs/media/Scripts/python.exe" if sys.platform == "win32" else "~/.venvs/media/bin/python")
 PY = PY if os.path.exists(PY) else sys.executable
 DEFAULTS = {
     "box": {"x": 80, "y": 1180, "w": 340, "h": 390},          # low left, beside the chin, never over the face

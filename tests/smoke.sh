@@ -29,6 +29,9 @@ step "prep.sh"
 bash "$S/scripts/prep.sh" "$W/IMG 0001.mov" "$P"
 [ -s "$P/assets/talk.mp4" ]
 
+step "rawcut_prep.sh"
+bash "$S/scripts/rawcut_prep.sh" "$W/IMG 0001.mov" "$W/raw cut"
+
 step "words"
 if [ -n "$speech" ]; then
   "$PYTHON" "$S/scripts/transcribe.py" "$P/assets/talk.mp4" --out "$P/build/words.whisper.json" --lang en --model tiny.en

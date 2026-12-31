@@ -11,15 +11,13 @@ else
   PKG="brew install"; FFMPEG_FIX="brew install ffmpeg"; NODE_FIX="brew install node"; YTDLP_FIX="brew install yt-dlp"; FFRE="brew reinstall ffmpeg"
 fi
 # Windows has `python`, not `python3`: every `python3` below (and in the hints) then runs that
-if is_win && ! python3 -c "import sys" >/dev/null 2>&1; then
-  echo "  note  python3 not on PATH: using 'python' (Windows); scripts are run as: python <script>"
-  python3() { command python "$@"; }
-fi
+# (lib/venv.sh does it)
+[ -n "${PYTHON3_IS_PYTHON:-}" ] && echo "  note  python3 not on PATH: using 'python' (Windows); scripts are run as: python <script>"
 pass() { echo "  ok    $1"; ok=$((ok+1)); }
 fail() { echo "  MISS  $1  ->  $2"; bad=$((bad+1)); }
 
 # numpy/opencv/google-genai may live in a separate venv (MEDIA_PY, or ~/.venvs/media) on machines whose python3 has none
-PY=${MEDIA_PY:-python3}; "$PY" -c "import numpy" 2>/dev/null || { [ -x "$HOME/.venvs/media/bin/python" ] && PY="$HOME/.venvs/media/bin/python"; }
+PY=${MEDIA_PY:-python3}; "$PY" -c "import numpy" 2>/dev/null || { m=$(media_python); [ "$m" != python3 ] && PY="$m"; }
 
 echo "tools"
 command -v ffmpeg >/dev/null && pass "ffmpeg $(ffmpeg -version | head -1 | awk '{print $3}')" || fail ffmpeg "$FFMPEG_FIX"

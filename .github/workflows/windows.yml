@@ -70,10 +70,18 @@ jobs:
         if: matrix.part == 'tests' && !cancelled()
         run: |
           rc=0
-          for f in $(grep -l argparse scripts/*.py); do
+          for f in $(grep -l argparse scripts/*.py | grep -v voice_enhance.py); do  # voice_enhance.py runs in the optional audio QA venv
             python "$f" --help > help.log 2>&1 || { echo "--- $f"; tail -4 help.log; rc=1; }
           done
           exit $rc
+
+      - name: link_skills.sh (links that follow the checkout, not copies)
+        if: matrix.part == 'tests' && !cancelled()
+        run: |
+          export HOME="$(cygpath "$RUNNER_TEMP")/home dir"; mkdir -p "$HOME/.claude"
+          bash scripts/link_skills.sh; bash scripts/link_skills.sh | tee link.log
+          ! grep '^kept' link.log
+          [ -s "$HOME/.claude/skills/zernio-publish/SKILL.md" ]
 
       - name: tests/smoke.sh
         if: matrix.part == 'smoke'

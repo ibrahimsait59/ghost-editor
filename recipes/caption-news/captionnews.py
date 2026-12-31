@@ -115,7 +115,8 @@ def ensure_ttf(P, weights=(900, 600)):
                 import fontTools  # noqa: F401
                 py = sys.executable
             except ImportError:                      # the media venv has no brotli: any venv with fontTools + brotli
-                py = os.path.expanduser("~/.venvs/ghost-captions/bin/python")
+                v = os.path.expanduser("~/.venvs/ghost-captions")
+                py = os.path.join(v, "Scripts", "python.exe") if sys.platform == "win32" else os.path.join(v, "bin", "python")
             subprocess.run([py, "-c", _CONV, src, dst, str(w)], check=True)
     _TTF[0] = out
     return out

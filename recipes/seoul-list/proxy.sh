@@ -14,27 +14,28 @@
 # instead (x1.2-1.25 speed; proxy time = source time x src_fps/30, written to <name>.json). Graded, retimed inserts for a
 # real reel: scripts/insert_prep.py --ref <face plate> (references/broll.md).
 set -euo pipefail
+source "$(dirname "$0")/../../scripts/lib/venv.sh"
 out="${1:?usage: proxy.sh OUTDIR CLIP [CLIP ...]}"; shift
 mkdir -p "$out"
 for src in "$@"; do
   name="$(basename "${src%.*}")"
   dst="$out/$name.mp4"
   if [ -s "$dst" ] && [ "${FORCE:-0}" != 1 ]; then echo "keep  $dst"; continue; fi
-  w=$(ffprobe -v error -select_streams v:0 -show_entries stream=width -of default=nw=1:nk=1 "$src" | head -1)
-  h=$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of default=nw=1:nk=1 "$src" | head -1)
+  w=$(ffprobe -v error -select_streams v:0 -show_entries stream=width -of default=nw=1:nk=1 "$src" | head -1 | tr -d '\r')
+  h=$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of default=nw=1:nk=1 "$src" | head -1 | tr -d '\r')
   short=$(( w < h ? w : h ))
   if [ "$short" -lt 1080 ] && [ "${ALLOW_LOW:-0}" != 1 ]; then echo "SKIP  $src: ${w}x${h} is below 1080p (ALLOW_LOW=1 to force)"; continue; fi
-  fps=$(ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate -of csv=p=0 "$src" | head -1 | tr -d ',')
+  fps=$(ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate -of csv=p=0 "$src" | head -1 | tr -d ',\r')
   fpsf=$(python3 -c "n,d='$fps'.split('/') if '/' in '$fps' else ('$fps','1'); print(round(float(n)/float(d),3))")
   pre="fps=30"
   if python3 -c "import sys; sys.exit(0 if 20 < $fpsf < 29.9 else 1)"; then
     if [ "${RETIME:-0}" = 1 ]; then pre="setpts=PTS*$fpsf/30,fps=30"; echo "{\"src_fps\": $fpsf, \"time_scale\": $(python3 -c "print(round($fpsf/30, 6))")}" > "$out/$name.json"
     else echo "warn  $src is $fpsf fps: duplicated frames at 30 (judder); RETIME=1 or insert_prep.py plays every frame once"; fi
   fi
-  tr=$(ffprobe -v error -select_streams v:0 -show_entries stream=color_transfer -of csv=p=0 "$src" | head -1 | tr -d ',')
+  tr=$(ffprobe -v error -select_streams v:0 -show_entries stream=color_transfer -of csv=p=0 "$src" | head -1 | tr -d ',\r')
   hdr=""
   if [ "$tr" = "arib-std-b67" ] || [ "$tr" = "smpte2084" ]; then
-    PY=python3; $PY -c "import numpy" 2>/dev/null || PY="$HOME/.venvs/media/bin/python"
+    PY=$(media_python)
     hdr="$("$PY" "$(cd "$(dirname "$0")/../../scripts" && pwd)/grade_lib.py" sdr-vf "$src" "$out/$name.sdr.cube"),"
     echo "hdr   $src ($tr): tone-mapped to SDR BT.709"
   fi
@@ -44,7 +45,7 @@ for src in "$@"; do
     -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv "$dst.tmp.mp4"
   mv "$dst.tmp.mp4" "$dst"
   # provenance sidecar (as insert_prep.py writes): broll_qa.py checks no posed stock models, own footage only the speaker
-  PYK=python3; $PYK -c "import numpy" 2>/dev/null || PYK="$HOME/.venvs/media/bin/python"
+  PYK=$(media_python)
   "$PYK" -c "import sys, json; sys.path.insert(0, sys.argv[3]); import grade_lib as G; json.dump({'src': sys.argv[1], 'kind': G.guess_kind(sys.argv[1]), 'in': 0.0}, open(sys.argv[2] + '.json', 'w'))" \
     "$(cd "$(dirname "$src")" && pwd)/$(basename "$src")" "$dst" "$(cd "$(dirname "$0")/../../scripts" && pwd)" 2>/dev/null || true
   printf "made  %s  %s frames\n" "$dst" "$(ffprobe -v error -count_packets -select_streams v:0 -show_entries stream=nb_read_packets -of csv=p=0 "$dst")"

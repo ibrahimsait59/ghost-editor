@@ -339,7 +339,8 @@ def verdict(r):
 def font(px):
     from PIL import ImageFont
     for p in ("/System/Library/Fonts/Supplemental/Arial Unicode.ttf", "/Library/Fonts/Arial Unicode.ttf",
-              "/System/Library/Fonts/Supplemental/Arial.ttf", "/System/Library/Fonts/Helvetica.ttc"):
+              "/System/Library/Fonts/Supplemental/Arial.ttf", "/System/Library/Fonts/Helvetica.ttc",
+              "C:/Windows/Fonts/arial.ttf"):
         if os.path.exists(p):
             return ImageFont.truetype(p, px)
     return ImageFont.load_default()

@@ -20,6 +20,8 @@ import argparse, glob, json, os, re, shutil, socket, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(HERE, "lib"))
+from plat import WIN, venv_python  # noqa: E402
 DIR = os.path.join(SKILL, "library", "toolchain")
 
 PYPROBE = r"""
@@ -70,6 +72,10 @@ def media_py():
     """the python the skill's media scripts use: $MEDIA_PY, python3 when it has numpy, else ~/.venvs/media (doctor.sh)"""
     if os.environ.get("MEDIA_PY"):
         return os.environ["MEDIA_PY"]
+    if WIN:                      # python3 is often only the Store stub there: this python, unless it has no numpy and the venv exists
+        p = venv_python("~/.venvs/media")
+        has = subprocess.run([sys.executable, "-c", "import numpy"], capture_output=True).returncode == 0
+        return p if not has and os.path.exists(p) else sys.executable
     if shutil.which("python3") and subprocess.run(["python3", "-c", "import numpy"], capture_output=True).returncode == 0:
         return shutil.which("python3")
     p = os.path.expanduser("~/.venvs/media/bin/python")
@@ -109,7 +115,7 @@ def snapshot():
     fp["media_python"] = {"path": mp, **(py_versions(mp) or {})}
     mlx = os.environ.get("MLXW_PY") or os.path.expanduser("~/.venvs/mlxw/bin/python")
     fp["mlx_python"] = ({"path": mlx, **(py_versions(mlx) or {})} if os.path.exists(mlx) else None)
-    aq = os.path.join(os.environ.get("AUDIOQA_VENV") or os.path.expanduser("~/.venvs/ghost-audioqa"), "bin", "python")
+    aq = venv_python(os.environ.get("AUDIOQA_VENV") or "~/.venvs/ghost-audioqa")
     fp["audioqa_python"] = ({"path": aq, **(py_versions(aq) or {})} if os.path.exists(aq) else None)
     return fp
 
