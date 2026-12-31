@@ -84,6 +84,12 @@ same way but have not been exercised. What is different:
   **tesseract** elsewhere: `winget install UB-Mannheim.TesseractOCR`, then add `rus.traineddata` from
   [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) to its `tessdata` folder (or to any folder named in
   `GHOST_TESSDATA`). Without tesseract the caption check is skipped and the report says so.
+- **WhisperX (optional)**: `transcribe.py ... --backend whisperx` times words with a separate alignment model. It needs no
+  Apple chip and writes the same file as the default `whisper` backend. If it is in a project `.venv`, run the command from
+  that project folder, or set `WHISPERX_PY` to that `.venv/Scripts/python.exe`; to install it, `python -m pip install whisperx`.
+  It runs on the processor with `int8` by default; with an NVIDIA card and a CUDA build of torch add `--device cuda`
+  (`--compute-type int8_float16` if the card runs out of memory). The first run downloads the speech model and an alignment
+  model for the language. Pass `--lang`, since a wrong guess also picks the wrong alignment model.
 - **Your own footage** (`own_footage.py`) looks in `~/Videos` and `~/Pictures` (no Photos library on Windows).
 - **Cyrillic and other non-Latin output**: the Windows console is cp1252 by default. Set `PYTHONUTF8=1` in your
   environment once (`setx PYTHONUTF8 1`); `doctor.sh` and some scripts fail without it. The scripts that print
