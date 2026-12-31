@@ -83,7 +83,7 @@ jobs:
         run: |
           export HOME="$(cygpath "$RUNNER_TEMP")/home dir"; mkdir -p "$HOME/.claude"
           bash scripts/link_skills.sh; bash scripts/link_skills.sh | tee link.log
-          ! grep '^kept' link.log
+          if grep '^kept' link.log; then exit 1; fi
           [ -s "$HOME/.claude/skills/zernio-publish/SKILL.md" ]
 
       - name: tests/smoke.sh
